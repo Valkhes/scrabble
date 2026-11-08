@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -20,6 +21,8 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * Draws the board and the player's rack, and lets the player lay tiles.
@@ -66,8 +69,11 @@ class GameBoardView(context: Context) : View(context) {
     private var boardSize = 0f
     private var tileSize = 0f
     private var rackSlot = 0f
+    // Horizontal rack: first slot starts at rackStartX, tiles at rackTop.
+    // Vertical rack (wide screens, right of the board): tiles at rackStartX, first slot starts at rackTop.
     private var rackStartX = 0f
     private var rackTop = 0f
+    private var rackVertical = false
 
     // Touch state.
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -83,6 +89,7 @@ class GameBoardView(context: Context) : View(context) {
     private var dragOriginRackIndex = -1
     private var dragX = 0f
     private var dragY = 0f
+    private var dragWithFinger = true
 
     private val density = resources.displayMetrics.density
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -102,6 +109,7 @@ class GameBoardView(context: Context) : View(context) {
      */
     fun showGame(board: Board, rackTiles: List<Int>, lastMove: List<Placement>) {
         cancelDrag()
+        stopReveal()
         val incoming = rackTiles.toMutableList()
         val ordered = ArrayList<Int>(Rules.RACK_SIZE)
         for (tile in rack + pending.map { it.tile }) {
@@ -159,32 +167,45 @@ class GameBoardView(context: Context) : View(context) {
 
     /** Screen position of a rack tile's center (used by UI tests to simulate taps). */
     internal fun rackTileCenter(index: Int): PointF =
-        PointF(rackTileX(index) + tileSize / 2, rackTop + tileSize / 2)
+        PointF(rackTileX(index) + tileSize / 2, rackTileY(index) + tileSize / 2)
 
     // ---------------------------------------------------------------- Layout
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val pad = 8 * density
-        val gap = 8 * density
+        val pad = PADDING_DP * density
+        val gap = GAP_DP * density
         val availW = w - 2 * pad
         val availH = h - 2 * pad
 
-        // The rack is exactly as wide as the board; its frame adds RACK_FRAME * tile above and below.
+        // The rack is exactly as long as the board side; its frame adds RACK_FRAME * tile on each side.
+        // On wide areas it stands vertically to the right of the board, so the board can use the full height.
         val tileRatio = 1f / (Rules.RACK_SIZE * SLOT_RATIO)
-        val rackHeightRatio = tileRatio * (1f + 2 * RACK_FRAME)
-        val side = min(availW, (availH - gap) / (1f + rackHeightRatio))
+        val rackThicknessRatio = tileRatio * (1f + 2 * RACK_FRAME)
+        rackVertical = w > h * 1.1f
+        val side = if (rackVertical) {
+            min(availH, (availW - gap) / (1f + rackThicknessRatio))
+        } else {
+            min(availW, (availH - gap) / (1f + rackThicknessRatio))
+        }
 
         cell = floor(side / Board.SIZE)
         boardSize = cell * Board.SIZE
         tileSize = boardSize * tileRatio
         rackSlot = tileSize * SLOT_RATIO
 
-        val total = boardSize + gap + boardSize * rackHeightRatio
-        boardTop = max(pad, (h - total) / 2f)
-        boardLeft = (w - boardSize) / 2f
-        rackTop = boardTop + boardSize + gap + tileSize * RACK_FRAME
-        rackStartX = boardLeft
+        val total = boardSize + gap + boardSize * rackThicknessRatio
+        if (rackVertical) {
+            boardLeft = max(pad, (w - total) / 2f)
+            boardTop = (h - boardSize) / 2f
+            rackStartX = boardLeft + boardSize + gap + tileSize * RACK_FRAME
+            rackTop = boardTop
+        } else {
+            boardTop = max(pad, (h - total) / 2f)
+            boardLeft = (w - boardSize) / 2f
+            rackTop = boardTop + boardSize + gap + tileSize * RACK_FRAME
+            rackStartX = boardLeft
+        }
     }
 
     // ---------------------------------------------------------------- Drawing
@@ -195,10 +216,21 @@ class GameBoardView(context: Context) : View(context) {
         drawBoard(canvas)
         drawRack(canvas)
         if (dragging) {
+            // The tile lands on the square under the pointer: frame that square so the target is obvious.
+            val target = squareAt(dragX, dragY)
+            if (isSquareFree(target)) {
+                strokePaint.color = BoardTheme.SELECTED_EDGE
+                strokePaint.strokeWidth = 4 * density
+                val x = boardLeft + (target % Board.SIZE) * cell
+                val y = boardTop + (target / Board.SIZE) * cell
+                rect.set(x, y, x + cell, y + cell)
+                canvas.drawRect(rect, strokePaint)
+            }
             val size = max(tileSize, cell * 1.4f)
-            // Drawn above the finger so the letter stays visible.
+            // With a finger the tile is drawn above it so the letter stays visible; a mouse hides nothing.
+            val lift = if (dragWithFinger) size * 0.7f else 0f
             drawTile(
-                canvas, dragX - size / 2, dragY - size * 1.2f, size, dragLetterForDisplay(),
+                canvas, dragX - size / 2, dragY - size / 2 - lift, size, dragLetterForDisplay(),
                 dragTile == TileSet.BLANK, BoardTheme.PENDING_TILE, BoardTheme.PENDING_EDGE, 3 * density,
             )
         }
@@ -211,14 +243,23 @@ class GameBoardView(context: Context) : View(context) {
         canvas.drawRoundRect(rect, frame, frame, fillPaint)
 
         val inset = max(1f, density * 0.6f)
+        val now = SystemClock.uptimeMillis()
+        val popping = ArrayList<Int>()
         for (r in 0 until Board.SIZE) for (c in 0 until Board.SIZE) {
             val x = boardLeft + c * cell
             val y = boardTop + r * cell
-            val letter = board.letterAt(r, c)
+            val square = r * Board.SIZE + c
+            val letter = if (square in hiddenSquares) Board.EMPTY else board.letterAt(r, c)
             if (letter != Board.EMPTY) {
-                val fill = if (r * Board.SIZE + c in lastMoveSquares) BoardTheme.LAST_MOVE_TILE else BoardTheme.TILE
-                drawTile(canvas, x + inset, y + inset, cell - 2 * inset, letter, board.isBlankAt(r, c), fill, BoardTheme.TILE_EDGE, density)
-                continue
+                val popStart = revealTimes[square]
+                if (popStart != null && now - popStart < POP_MS) {
+                    // The tile is drawn after the grid, on top of its neighbours; draw the square under it.
+                    popping.add(square)
+                } else {
+                    val fill = if (square in lastMoveSquares) BoardTheme.LAST_MOVE_TILE else BoardTheme.TILE
+                    drawTile(canvas, x + inset, y + inset, cell - 2 * inset, letter, board.isBlankAt(r, c), fill, BoardTheme.TILE_EDGE, density)
+                    continue
+                }
             }
             val premium = Premium.at(r, c)
             fillPaint.color = BoardTheme.premiumColor(premium)
@@ -236,6 +277,67 @@ class GameBoardView(context: Context) : View(context) {
                 p.letter, p.tile == TileSet.BLANK, BoardTheme.PENDING_TILE, BoardTheme.PENDING_EDGE, 2 * density,
             )
         }
+        // Tiles of the opponent's move landing one by one: they grow past their square, then settle.
+        for (square in popping) {
+            val r = square / Board.SIZE
+            val c = square % Board.SIZE
+            val progress = (now - revealTimes.getValue(square)).toFloat() / POP_MS
+            val size = (cell - 2 * inset) * (1f + POP_GROWTH * sin(PI * progress).toFloat())
+            val cx = boardLeft + (c + 0.5f) * cell
+            val cy = boardTop + (r + 0.5f) * cell
+            drawTile(
+                canvas, cx - size / 2, cy - size / 2, size, board.letterAt(r, c), board.isBlankAt(r, c),
+                BoardTheme.LAST_MOVE_TILE, BoardTheme.SELECTED_EDGE, 2 * density,
+            )
+        }
+        if (popping.isNotEmpty()) postInvalidateOnAnimation()
+    }
+
+    // ---------------------------------------------------------------- Opponent move animation
+
+    private val hiddenSquares = HashSet<Int>()
+    private val revealTimes = HashMap<Int, Long>()
+    private var revealGeneration = 0
+
+    /** True while the tiles of the opponent's move are still being laid. */
+    var isRevealing: Boolean = false
+        private set
+
+    /**
+     * Lays the tiles of a move (already on the board) one by one, with a small bounce,
+     * then calls [onDone]. Calling [showGame] cancels it.
+     */
+    fun revealMove(placements: List<Placement>, onDone: () -> Unit) {
+        stopReveal()
+        val generation = revealGeneration
+        val squares = placements.sortedWith(compareBy({ it.row }, { it.col })).map { it.row * Board.SIZE + it.col }
+        hiddenSquares.addAll(squares)
+        isRevealing = true
+        squares.forEachIndexed { i, square ->
+            postDelayed({
+                if (generation == revealGeneration) {
+                    hiddenSquares.remove(square)
+                    revealTimes[square] = SystemClock.uptimeMillis()
+                    invalidate()
+                }
+            }, REVEAL_START_MS + i * REVEAL_INTERVAL_MS)
+        }
+        postDelayed({
+            if (generation == revealGeneration) {
+                isRevealing = false
+                revealTimes.clear()
+                invalidate()
+                onDone()
+            }
+        }, REVEAL_START_MS + squares.size * REVEAL_INTERVAL_MS + POP_MS)
+        invalidate()
+    }
+
+    private fun stopReveal() {
+        revealGeneration++
+        hiddenSquares.clear()
+        revealTimes.clear()
+        isRevealing = false
     }
 
     private fun drawPremiumLabel(canvas: Canvas, premium: Premium, x: Float, y: Float) {
@@ -249,22 +351,29 @@ class GameBoardView(context: Context) : View(context) {
     private fun drawRack(canvas: Canvas) {
         val pad = tileSize * RACK_FRAME
         fillPaint.color = BoardTheme.RACK
-        rect.set(rackStartX - pad, rackTop - pad, rackStartX + Rules.RACK_SIZE * rackSlot + pad, rackTop + tileSize + pad)
+        val length = Rules.RACK_SIZE * rackSlot
+        if (rackVertical) {
+            rect.set(rackStartX - pad, rackTop - pad, rackStartX + tileSize + pad, rackTop + length + pad)
+        } else {
+            rect.set(rackStartX - pad, rackTop - pad, rackStartX + length + pad, rackTop + tileSize + pad)
+        }
         canvas.drawRoundRect(rect, pad, pad, fillPaint)
 
         for (i in 0 until Rules.RACK_SIZE) {
             val x = rackTileX(i)
+            val y = rackTileY(i)
             if (i >= rack.size) {
                 fillPaint.color = BoardTheme.RACK_SLOT
-                rect.set(x, rackTop, x + tileSize, rackTop + tileSize)
+                rect.set(x, y, x + tileSize, y + tileSize)
                 canvas.drawRoundRect(rect, tileSize * 0.12f, tileSize * 0.12f, fillPaint)
                 continue
             }
             val tile = rack[i]
             val selected = i == selectedRackIndex
+            // A selected tile pops out towards the board.
             val lift = if (selected) tileSize * 0.18f else 0f
             drawTile(
-                canvas, x, rackTop - lift, tileSize,
+                canvas, if (rackVertical) x - lift else x, if (rackVertical) y else y - lift, tileSize,
                 if (tile == TileSet.BLANK) -1 else tile, tile == TileSet.BLANK, BoardTheme.TILE,
                 if (selected) BoardTheme.SELECTED_EDGE else BoardTheme.TILE_EDGE,
                 if (selected) 4 * density else 1.5f * density,
@@ -308,7 +417,14 @@ class GameBoardView(context: Context) : View(context) {
         else -> dragLetter
     }
 
-    private fun rackTileX(index: Int): Float = rackStartX + index * rackSlot + (rackSlot - tileSize) / 2
+    private fun rackTileX(index: Int): Float =
+        if (rackVertical) rackStartX else rackStartX + index * rackSlot + (rackSlot - tileSize) / 2
+
+    private fun rackTileY(index: Int): Float =
+        if (rackVertical) rackTop + index * rackSlot + (rackSlot - tileSize) / 2 else rackTop
+
+    /** Distance along the rack from its first slot. */
+    private fun rackOffset(x: Float, y: Float): Float = if (rackVertical) y - rackTop else x - rackStartX
 
     // ---------------------------------------------------------------- Hit testing
 
@@ -319,18 +435,21 @@ class GameBoardView(context: Context) : View(context) {
         return r * Board.SIZE + c
     }
 
-    private fun isInRackArea(x: Float, y: Float): Boolean =
-        y >= rackTop - tileSize * 0.4f && y <= rackTop + tileSize * 1.4f &&
-            x >= rackStartX - tileSize * 0.3f && x <= rackStartX + Rules.RACK_SIZE * rackSlot + tileSize * 0.3f
+    private fun isInRackArea(x: Float, y: Float): Boolean {
+        val along = rackOffset(x, y)
+        val across = if (rackVertical) x - rackStartX else y - rackTop
+        return across >= -tileSize * 0.4f && across <= tileSize * 1.4f &&
+            along >= -tileSize * 0.3f && along <= Rules.RACK_SIZE * rackSlot + tileSize * 0.3f
+    }
 
     private fun rackIndexAt(x: Float, y: Float): Int {
         if (!isInRackArea(x, y)) return -1
-        val index = ((x - rackStartX) / rackSlot).toInt()
+        val index = (rackOffset(x, y) / rackSlot).toInt()
         return if (index in rack.indices) index else -1
     }
 
-    private fun rackInsertIndexAt(x: Float): Int =
-        ((x - rackStartX) / rackSlot + 0.5f).toInt().coerceIn(0, rack.size)
+    private fun rackInsertIndexAt(x: Float, y: Float): Int =
+        (rackOffset(x, y) / rackSlot + 0.5f).toInt().coerceIn(0, rack.size)
 
     private fun pendingAt(square: Int): PendingTile? =
         pending.firstOrNull { it.row * Board.SIZE + it.col == square }
@@ -349,6 +468,7 @@ class GameBoardView(context: Context) : View(context) {
             MotionEvent.ACTION_DOWN -> {
                 downX = x
                 downY = y
+                dragWithFinger = event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
                 dragging = false
                 touchTarget = TouchTarget.NONE
                 val rackIndex = rackIndexAt(x, y)
@@ -422,11 +542,10 @@ class GameBoardView(context: Context) : View(context) {
 
     private fun drop(x: Float, y: Float) {
         dragging = false
-        // The tile is drawn above the finger: aim with the tile, not the finger.
-        val size = max(tileSize, cell * 1.4f)
-        val square = squareAt(x, y - size * 0.7f).takeIf { it >= 0 } ?: squareAt(x, y)
+        // Always the square under the pointer (the one framed while dragging).
+        val square = squareAt(x, y)
         when {
-            isInRackArea(x, y) -> rack.add(rackInsertIndexAt(x), dragTile)
+            isInRackArea(x, y) -> rack.add(rackInsertIndexAt(x, y), dragTile)
             isSquareFree(square) -> addPending(square, dragTile, dragLetter)
             dragOriginRackIndex >= 0 -> rack.add(dragOriginRackIndex.coerceAtMost(rack.size), dragTile)
             else -> rack.add(dragTile)
@@ -500,10 +619,34 @@ class GameBoardView(context: Context) : View(context) {
         listener?.onPendingTilesChanged()
     }
 
-    private companion object {
+    companion object {
         /** Width of a rack slot relative to a tile (leaves a small gap between tiles). */
-        const val SLOT_RATIO = 1.08f
+        private const val SLOT_RATIO = 1.08f
         /** Rack frame thickness relative to a tile. */
-        const val RACK_FRAME = 0.12f
+        private const val RACK_FRAME = 0.12f
+        private const val PADDING_DP = 8f
+        private const val GAP_DP = 8f
+
+        // Opponent move animation: one tile every REVEAL_INTERVAL_MS, each growing by POP_GROWTH for POP_MS.
+        private const val REVEAL_START_MS = 150L
+        private const val REVEAL_INTERVAL_MS = 300L
+        private const val POP_MS = 350L
+        private const val POP_GROWTH = 0.35f
+
+        /** View height needed for a board as wide as [width], with the horizontal rack below it. */
+        fun heightForWidth(width: Int, density: Float): Int {
+            val pad = PADDING_DP * density
+            val side = width - 2 * pad
+            val rackThickness = side / (Rules.RACK_SIZE * SLOT_RATIO) * (1f + 2 * RACK_FRAME)
+            return (side + GAP_DP * density + rackThickness + 2 * pad).toInt() + 1
+        }
+
+        /** View width needed for a board as tall as [height], with the vertical rack beside it. */
+        fun widthForFullHeight(height: Int, density: Float): Int {
+            val pad = PADDING_DP * density
+            val side = height - 2 * pad
+            val rackThickness = side / (Rules.RACK_SIZE * SLOT_RATIO) * (1f + 2 * RACK_FRAME)
+            return (side + GAP_DP * density + rackThickness + 2 * pad).toInt() + 1
+        }
     }
 }

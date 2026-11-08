@@ -18,6 +18,7 @@ import fr.valkhes.motamot.core.rules.MoveEvaluator
 import fr.valkhes.motamot.data.GameStorage
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.random.Random
 
 /**
  * Runs the game for the screen: applies the human's actions, plays the computer's turns
@@ -161,8 +162,9 @@ class GameController(
         val startedAt = SystemClock.uptimeMillis()
         worker.execute {
             val decision = ai.decide(context)
-            // Leave the player a moment to see that the computer is "thinking".
-            val delay = (MIN_THINKING_MS - (SystemClock.uptimeMillis() - startedAt)).coerceAtLeast(0)
+            // A human-like pause, a little different each turn, so the move does not feel instantaneous.
+            val thinkingTime = MIN_THINKING_MS + Random.nextLong(EXTRA_THINKING_MS + 1)
+            val delay = (thinkingTime - (SystemClock.uptimeMillis() - startedAt)).coerceAtLeast(0)
             mainHandler.postDelayed({ applyComputerDecision(decision, gen) }, delay)
         }
     }
@@ -182,6 +184,7 @@ class GameController(
     }
 
     private companion object {
-        const val MIN_THINKING_MS = 1500L
+        const val MIN_THINKING_MS = 2000L
+        const val EXTRA_THINKING_MS = 2000L
     }
 }

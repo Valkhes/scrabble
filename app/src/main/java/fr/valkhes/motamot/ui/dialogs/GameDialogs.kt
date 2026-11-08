@@ -13,9 +13,11 @@ import fr.valkhes.motamot.R
 import fr.valkhes.motamot.core.ai.Difficulty
 import fr.valkhes.motamot.core.game.GameResult
 import fr.valkhes.motamot.core.game.Player
+import fr.valkhes.motamot.core.model.Premium
 import fr.valkhes.motamot.core.model.TileSet
 import fr.valkhes.motamot.ui.ButtonStyle
 import fr.valkhes.motamot.ui.Widgets
+import fr.valkhes.motamot.ui.board.BoardTheme
 
 /** All pop-up windows of the game screen, built with large touch targets. */
 class GameDialogs(private val context: Context) {
@@ -156,6 +158,72 @@ class GameDialogs(private val context: Context) {
         spaced(close)
         content.addView(close)
         dialog = show(content)
+    }
+
+    /**
+     * The rules, split into short titled sections, with a legend of the coloured squares
+     * drawn in the board's own colours.
+     */
+    fun rules() {
+        val content = column()
+        content.addView(title(context.getString(R.string.rules_title)))
+        context.resources.getStringArray(R.array.rules_sections).forEach { addRuleSection(content, it) }
+
+        addRuleHeading(content, context.getString(R.string.rules_premium_title))
+        listOf(
+            Premium.TRIPLE_WORD to R.string.rules_premium_tw,
+            Premium.DOUBLE_WORD to R.string.rules_premium_dw,
+            Premium.TRIPLE_LETTER to R.string.rules_premium_tl,
+            Premium.DOUBLE_LETTER to R.string.rules_premium_dl,
+        ).forEach { (premium, label) -> content.addView(premiumLegendRow(premium, context.getString(label))) }
+        content.addView(ruleBody(context.getString(R.string.rules_premium_note)))
+
+        context.resources.getStringArray(R.array.rules_sections_end).forEach { addRuleSection(content, it) }
+
+        var dialog: AlertDialog? = null
+        val close = Widgets.button(context, context.getString(R.string.action_close), ButtonStyle.PRIMARY) { dialog?.dismiss() }
+        spaced(close)
+        content.addView(close)
+        dialog = show(content)
+    }
+
+    /** One "Title|Body" entry of the rules. */
+    private fun addRuleSection(content: LinearLayout, entry: String) {
+        val parts = entry.split("|", limit = 2)
+        addRuleHeading(content, parts[0])
+        if (parts.size > 1) content.addView(ruleBody(parts[1]))
+    }
+
+    private fun addRuleHeading(content: LinearLayout, text: String) {
+        content.addView(Widgets.text(context, Widgets.TEXT_NORMAL_SP + 2, bold = true, color = Color.parseColor("#2E7D32")).apply {
+            this.text = text
+            setPadding(0, dp(16f), 0, dp(4f))
+        })
+    }
+
+    private fun ruleBody(text: String): TextView = Widgets.text(context, Widgets.TEXT_NORMAL_SP).apply {
+        this.text = text
+        setLineSpacing(0f, 1.2f)
+    }
+
+    private fun premiumLegendRow(premium: Premium, label: String): View {
+        val row = row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4f), 0, dp(4f))
+        }
+        val kind = context.getString(if (premium.wordMultiplier > 1) R.string.premium_word else R.string.premium_letter)
+        val multiplier = maxOf(premium.letterMultiplier, premium.wordMultiplier)
+        val swatch = Widgets.text(context, Widgets.TEXT_SMALL_SP, bold = true, color = BoardTheme.premiumTextColor(premium)).apply {
+            text = "×$multiplier\n$kind"
+            gravity = Gravity.CENTER
+            Widgets.setBackground(this, Widgets.rounded(context, BoardTheme.premiumColor(premium), BoardTheme.GRID_LINE, radiusDp = 6f))
+        }
+        row.addView(swatch, LinearLayout.LayoutParams(dp(64f), dp(64f)))
+        row.addView(Widgets.text(context, Widgets.TEXT_NORMAL_SP).apply {
+            text = label
+            setPadding(dp(14f), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        return row
     }
 
     /** A list of large buttons, one per choice. */

@@ -12,7 +12,7 @@
     <!-- Buttons -->
     <string name="action_play">Valider le mot</string>
     <string name="action_recall">Reprendre les lettres</string>
-    <string name="action_shuffle">Mélanger</string>
+    <string name="action_shuffle">Mélanger les lettres</string>
     <string name="action_hint">Une idée ?</string>
     <string name="action_exchange">Changer des lettres</string>
     <string name="action_pass">Passer le tour</string>
@@ -20,8 +20,10 @@
     <!-- Short labels for narrow phone screens -->
     <string name="action_play_short">Valider</string>
     <string name="action_recall_short">Reprendre</string>
+    <string name="action_shuffle_short">Mélanger</string>
     <string name="action_exchange_short">Changer</string>
     <string name="action_pass_short">Passer</string>
+    <string name="action_hint_short">Idée ?</string>
     <string name="action_cancel">Annuler</string>
     <string name="action_close">Fermer</string>
     <string name="action_yes">Oui</string>
@@ -30,7 +32,10 @@
     <!-- Turn messages -->
     <string name="msg_your_turn">À vous de jouer ! Touchez une lettre, puis une case du plateau.</string>
     <string name="msg_first_move">À vous de commencer ! Le premier mot doit passer par l\'étoile au centre.</string>
-    <string name="msg_computer_thinking">L\'ordinateur réfléchit…</string>
+    <!-- Animated dots are appended in code. -->
+    <string name="msg_computer_thinking">L\'ordinateur réfléchit</string>
+    <string name="banner_your_turn">À vous de jouer !</string>
+    <string name="banner_computer_turn">Au tour de l\'ordinateur</string>
     <string name="msg_computer_played">L\'ordinateur a joué « %1$s » : %2$s.</string>
     <string name="msg_computer_passed">L\'ordinateur a passé son tour.</string>
     <string name="msg_you_played">Bien joué ! « %1$s » vous rapporte %2$s.</string>
@@ -59,7 +64,6 @@
     <string name="blank_title">Le joker remplace quelle lettre ?</string>
     <string name="exchange_title">Touchez les lettres à changer</string>
     <string name="exchange_confirm">Changer ces lettres</string>
-    <string name="exchange_not_allowed">Il reste moins de 7 lettres dans le sac : on ne peut plus changer de lettres.</string>
     <string name="pass_confirm">Voulez-vous vraiment passer votre tour ?</string>
     <string name="menu_title">Menu</string>
     <string name="menu_new_game">Nouvelle partie</string>
@@ -103,24 +107,21 @@
     </plurals>
 
     <string name="rules_title">Règles du jeu</string>
-    <string name="rules_text">But du jeu : marquer plus de points que l\'ordinateur en formant des mots sur le plateau.
-
-• Chacun a 7 lettres. À votre tour, posez des lettres sur une seule ligne ou une seule colonne, sans laisser de trou, pour former un mot.
-
-• Le premier mot passe par l\'étoile au centre. Ensuite, chaque mot doit toucher une lettre déjà posée.
-
-• Tous les mots formés (y compris ceux qui se croisent) doivent exister dans le dictionnaire officiel.
-
-• Chaque lettre vaut des points (le petit chiffre). Les cases de couleur augmentent le score :
-   LET. ×2 / ×3 : la lettre posée dessus compte double ou triple ;
-   MOT ×2 / ×3 : tout le mot compte double ou triple.
-   Une case colorée ne sert qu\'une fois, quand on y pose une lettre.
-
-• Poser vos 7 lettres d\'un coup rapporte 50 points de bonus.
-
-• Le joker (lettre blanche) remplace n\'importe quelle lettre mais vaut 0 point.
-
-• Si vous êtes bloqué, vous pouvez changer des lettres (tant qu\'il en reste au moins 7 dans le sac) ou passer votre tour.
-
-• La partie se termine quand le sac est vide et qu\'un joueur a posé toutes ses lettres. Les points des lettres restantes sont retirés à l\'autre joueur et donnés à celui qui a fini. Elle s\'arrête aussi si personne ne marque de points pendant 3 tours chacun.</string>
+    <!-- Rules: each item is "Title|Body"; "\n" starts a new line in the body. -->
+    <string-array name="rules_sections">
+        <item>But du jeu|Former des mots sur le plateau pour marquer plus de points que l\'ordinateur.</item>
+        <item>À votre tour|• Vous avez 7 lettres.\n• Posez-les sur une seule ligne ou une seule colonne, sans laisser de case vide entre elles.\n• Le premier mot passe par l\'étoile du centre.\n• Ensuite, chaque mot doit toucher une lettre déjà posée.\n• Tous les mots formés doivent exister dans le dictionnaire.</item>
+        <item>Les points|• Chaque lettre vaut le petit chiffre écrit dessus.\n• Poser vos 7 lettres d\'un coup donne 50 points de bonus.</item>
+    </string-array>
+    <string name="rules_premium_title">Les cases de couleur</string>
+    <string name="rules_premium_tw">Le mot entier compte triple</string>
+    <string name="rules_premium_dw">Le mot entier compte double</string>
+    <string name="rules_premium_tl">La lettre posée dessus compte triple</string>
+    <string name="rules_premium_dl">La lettre posée dessus compte double</string>
+    <string name="rules_premium_note">Une case de couleur ne sert qu\'une fois.</string>
+    <string-array name="rules_sections_end">
+        <item>Le joker|La lettre « ? » remplace la lettre de votre choix, mais elle vaut 0 point.</item>
+        <item>Si vous êtes bloqué|• « Changer des lettres » : vous rendez des lettres et en piochez d\'autres.\n• « Passer le tour » : vous ne jouez pas ce tour-ci.\n• « Une idée ? » : le jeu vous propose un mot.</item>
+        <item>Fin de la partie|• Quand le sac est vide et qu\'un joueur a posé toutes ses lettres.\n• Les points des lettres qui restent sont retirés à l\'autre joueur.</item>
+    </string-array>
 </resources>
