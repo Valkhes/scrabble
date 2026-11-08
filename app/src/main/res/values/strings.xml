@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mot à Mot</string>
+    <string name="loading">Chargement du dictionnaire…</string>
+    <string name="loading_failed">Impossible de charger le dictionnaire.</string>
+
+    <!-- Scoreboard -->
+    <string name="player_human">Vous</string>
+    <string name="player_computer">Ordinateur</string>
+    <string name="info_line">Lettres dans le sac : %1$d   •   Niveau : %2$s</string>
+
+    <!-- Buttons -->
+    <string name="action_play">Valider le mot</string>
+    <string name="action_recall">Reprendre les lettres</string>
+    <string name="action_shuffle">Mélanger</string>
+    <string name="action_hint">Une idée ?</string>
+    <string name="action_exchange">Changer des lettres</string>
+    <string name="action_pass">Passer le tour</string>
+    <string name="action_menu">Menu</string>
+    <!-- Short labels for narrow phone screens -->
+    <string name="action_play_short">Valider</string>
+    <string name="action_recall_short">Reprendre</string>
+    <string name="action_exchange_short">Changer</string>
+    <string name="action_pass_short">Passer</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_close">Fermer</string>
+    <string name="action_yes">Oui</string>
+    <string name="action_no">Non</string>
+
+    <!-- Turn messages -->
+    <string name="msg_your_turn">À vous de jouer ! Touchez une lettre, puis une case du plateau.</string>
+    <string name="msg_first_move">À vous de commencer ! Le premier mot doit passer par l\'étoile au centre.</string>
+    <string name="msg_computer_thinking">L\'ordinateur réfléchit…</string>
+    <string name="msg_computer_played">L\'ordinateur a joué « %1$s » : %2$s.</string>
+    <string name="msg_computer_passed">L\'ordinateur a passé son tour.</string>
+    <string name="msg_you_played">Bien joué ! « %1$s » vous rapporte %2$s.</string>
+    <string name="msg_you_exchanged">Vos lettres ont été changées.</string>
+    <string name="msg_you_passed">Vous avez passé votre tour.</string>
+    <string name="msg_bingo">Les 7 lettres posées : 50 points de bonus !</string>
+
+    <!-- Move preview -->
+    <string name="preview_valid">« %1$s » : %2$s. Appuyez sur « Valider ».</string>
+    <string name="preview_valid_more">« %1$s » et %2$s : %3$s. Appuyez sur « Valider ».</string>
+    <string name="invalid_square_taken">Cette case est déjà prise.</string>
+    <string name="invalid_not_aligned">Les lettres doivent être sur une même ligne ou une même colonne.</string>
+    <string name="invalid_has_gap">Il ne doit pas y avoir de case vide entre vos lettres.</string>
+    <string name="invalid_first_move_center">Le premier mot doit passer par l\'étoile au centre.</string>
+    <string name="invalid_first_move_short">Le premier mot doit avoir au moins 2 lettres.</string>
+    <string name="invalid_not_connected">Votre mot doit toucher une lettre déjà posée.</string>
+    <string name="invalid_unknown_word">« %1$s » n\'est pas dans le dictionnaire.</string>
+    <string name="invalid_unknown_words">Ces mots ne sont pas dans le dictionnaire : %1$s.</string>
+
+    <!-- Hint -->
+    <string name="hint_searching">Je cherche une idée…</string>
+    <string name="hint_found">Voici une idée : « %1$s » pour %2$s. Appuyez sur « Valider », ou sur « Reprendre » pour chercher vous-même.</string>
+    <string name="hint_none">Aucun mot possible avec ces lettres. Vous pouvez changer des lettres ou passer votre tour.</string>
+
+    <!-- Dialogs -->
+    <string name="blank_title">Le joker remplace quelle lettre ?</string>
+    <string name="exchange_title">Touchez les lettres à changer</string>
+    <string name="exchange_confirm">Changer ces lettres</string>
+    <string name="exchange_not_allowed">Il reste moins de 7 lettres dans le sac : on ne peut plus changer de lettres.</string>
+    <string name="pass_confirm">Voulez-vous vraiment passer votre tour ?</string>
+    <string name="menu_title">Menu</string>
+    <string name="menu_new_game">Nouvelle partie</string>
+    <string name="menu_level">Niveau de l\'ordinateur</string>
+    <string name="menu_rules">Règles du jeu</string>
+    <string name="new_game_confirm">Abandonner la partie en cours et en commencer une nouvelle ?</string>
+    <string name="level_title">Niveau de l\'ordinateur</string>
+    <string name="level_adaptive">S\'adapte à mon niveau (conseillé)</string>
+    <string name="level_easy">Facile</string>
+    <string name="level_medium">Moyen</string>
+    <string name="level_hard">Difficile</string>
+    <string name="level_short_adaptive">adapté</string>
+    <string name="level_short_easy">facile</string>
+    <string name="level_short_medium">moyen</string>
+    <string name="level_short_hard">difficile</string>
+
+    <!-- End of game -->
+    <string name="game_over_won">Bravo, vous avez gagné !</string>
+    <string name="game_over_lost">L\'ordinateur gagne cette fois-ci.</string>
+    <string name="game_over_draw">Égalité !</string>
+    <string name="game_over_scores">Vous : %1$d points\nOrdinateur : %2$d points</string>
+    <string name="game_over_penalties">Les lettres restantes sont retirées du score (vous : %1$d, ordinateur : %2$d).</string>
+    <string name="game_over_view_board">Voir le plateau</string>
+    <string name="msg_game_over">Partie terminée. Touchez « Menu » pour en commencer une nouvelle.</string>
+
+    <!-- Board labels -->
+    <string name="premium_word">MOT</string>
+    <string name="premium_letter">LET.</string>
+
+    <plurals name="computer_exchanged">
+        <item quantity="one">L\'ordinateur a changé %d lettre.</item>
+        <item quantity="other">L\'ordinateur a changé %d lettres.</item>
+    </plurals>
+    <plurals name="other_words">
+        <item quantity="one">%d autre mot</item>
+        <item quantity="other">%d autres mots</item>
+    </plurals>
+    <plurals name="points">
+        <item quantity="one">%d point</item>
+        <item quantity="other">%d points</item>
+    </plurals>
+
+    <string name="rules_title">Règles du jeu</string>
+    <string name="rules_text">But du jeu : marquer plus de points que l\'ordinateur en formant des mots sur le plateau.
+
+• Chacun a 7 lettres. À votre tour, posez des lettres sur une seule ligne ou une seule colonne, sans laisser de trou, pour former un mot.
+
+• Le premier mot passe par l\'étoile au centre. Ensuite, chaque mot doit toucher une lettre déjà posée.
+
+• Tous les mots formés (y compris ceux qui se croisent) doivent exister dans le dictionnaire officiel.
+
+• Chaque lettre vaut des points (le petit chiffre). Les cases de couleur augmentent le score :
+   LET. ×2 / ×3 : la lettre posée dessus compte double ou triple ;
+   MOT ×2 / ×3 : tout le mot compte double ou triple.
+   Une case colorée ne sert qu\'une fois, quand on y pose une lettre.
+
+• Poser vos 7 lettres d\'un coup rapporte 50 points de bonus.
+
+• Le joker (lettre blanche) remplace n\'importe quelle lettre mais vaut 0 point.
+
+• Si vous êtes bloqué, vous pouvez changer des lettres (tant qu\'il en reste au moins 7 dans le sac) ou passer votre tour.
+
+• La partie se termine quand le sac est vide et qu\'un joueur a posé toutes ses lettres. Les points des lettres restantes sont retirés à l\'autre joueur et donnés à celui qui a fini. Elle s\'arrête aussi si personne ne marque de points pendant 3 tours chacun.</string>
+</resources>

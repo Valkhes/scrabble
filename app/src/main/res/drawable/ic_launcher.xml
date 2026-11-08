@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An ivory letter tile with an "M", on a slate background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FF37474F"
+        android:pathData="M8,2 L40,2 Q46,2 46,8 L46,40 Q46,46 40,46 L8,46 Q2,46 2,40 L2,8 Q2,2 8,2 Z" />
+    <path
+        android:fillColor="#FFFFF3D6"
+        android:pathData="M12,8 L36,8 Q40,8 40,12 L40,36 Q40,40 36,40 L12,40 Q8,40 8,36 L8,12 Q8,8 12,8 Z" />
+    <path
+        android:fillColor="#FF3B2A1A"
+        android:pathData="M14,33 L14,14 L18,14 L24,23 L30,14 L34,14 L34,33 L30,33 L30,21 L24,29.5 L18,21 L18,33 Z" />
+    <path
+        android:fillColor="#FFE8743B"
+        android:pathData="M31,35 L36,35 L36,37 L31,37 Z" />
+</vector>
