@@ -18,6 +18,8 @@ class Game internal constructor(
     scorelessTurns: Int,
     internal val turns: MutableList<TurnRecord>,
     result: GameResult?,
+    /** Random value drawn once per game; the computer uses it to vary how the game unfolds. */
+    val pacingSeed: Int = 0,
 ) {
     var random: Random = Random.Default
 
@@ -130,6 +132,8 @@ class Game internal constructor(
     }
 
     companion object {
+        const val PACING_SEED_RANGE = 1_000_000
+
         fun newGame(random: Random = Random.Default, firstPlayer: Player? = null): Game {
             val bag = TileSet.fullBag()
             bag.shuffle(random)
@@ -143,6 +147,7 @@ class Game internal constructor(
                 scorelessTurns = 0,
                 turns = ArrayList(),
                 result = null,
+                pacingSeed = random.nextInt(PACING_SEED_RANGE),
             )
             game.random = random
             racks.values.forEach { game.refill(it) }

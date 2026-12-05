@@ -22,7 +22,11 @@ class GameSimulationTest {
     private val evaluator = MoveEvaluator(TestDictionary.dawg)
     private val generator = MoveGenerator(TestDictionary.dawg, evaluator)
 
+    /** Largest lead the computer had at any point of the last game played out. */
+    private var maxComputerLead = 0
+
     private fun playOut(seed: Int, difficulties: Map<Player, Difficulty>): Game {
+        maxComputerLead = 0
         val random = Random(seed)
         val game = Game.newGame(random)
         val ai = AiPlayer(generator, random)
@@ -33,7 +37,7 @@ class GameSimulationTest {
             val context = AiContext(
                 game.board, game.rack(player), game.bagSize,
                 game.score(player), game.score(player.opponent),
-                difficulties.getValue(player), skill,
+                difficulties.getValue(player), skill, game.pacingSeed,
             )
             when (val decision = ai.decide(context)) {
                 is AiDecision.Play -> {
@@ -52,6 +56,7 @@ class GameSimulationTest {
                 }
             }
             assertEquals("Tiles must be conserved", 102, tileCount(game))
+            maxComputerLead = maxOf(maxComputerLead, game.score(Player.COMPUTER) - game.score(Player.HUMAN))
             turns++
             assertTrue("Game does not end", turns < 200)
 
@@ -81,17 +86,25 @@ class GameSimulationTest {
     private fun adaptiveStats(humanLevel: Difficulty, games: Int): Pair<Int, Int> {
         var humanWins = 0
         var totalGap = 0
+        var computerLedGames = 0
         repeat(games) { seed ->
             val result = playOut(
                 1000 + seed,
                 mapOf(Player.HUMAN to humanLevel, Player.COMPUTER to Difficulty.ADAPTIVE)
             ).result!!
             if (result.winner == Player.HUMAN) humanWins++
+            if (maxComputerLead >= 15) computerLedGames++
             totalGap += kotlin.math.abs(result.computerScore - result.humanScore)
         }
-        println("Adaptive vs $humanLevel human: human wins $humanWins/$games, average gap ${totalGap / games}")
+        println(
+            "Adaptive vs $humanLevel human: human wins $humanWins/$games, average gap ${totalGap / games}, " +
+                "computer led by 15+ in $computerLedGames/$games games"
+        )
+        lastComputerLedGames = computerLedGames
         return humanWins to totalGap / games
     }
+
+    private var lastComputerLedGames = 0
 
     @Test
     fun adaptiveOpponentKeepsGamesCloseAndBeatable() {
@@ -100,6 +113,8 @@ class GameSimulationTest {
         val (weakWins, weakGap) = adaptiveStats(Difficulty.EASY, games)
         assertTrue("Weak player won only $weakWins/$games", weakWins >= games * 6 / 10)
         assertTrue("Games against a weak player are not close (gap $weakGap)", weakGap <= 40)
+        // ...but the computer should not always trail: it takes the lead at some point in most games.
+        assertTrue("Computer led in only $lastComputerLedGames/$games games", lastComputerLedGames >= games / 2)
 
         val (mediumWins, mediumGap) = adaptiveStats(Difficulty.MEDIUM, games)
         assertTrue("Medium player won only $mediumWins/$games", mediumWins >= games * 6 / 10)

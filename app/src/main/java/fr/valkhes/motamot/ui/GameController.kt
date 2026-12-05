@@ -158,6 +158,7 @@ class GameController(
             opponentScore = game.score(Player.HUMAN),
             difficulty = difficulty,
             opponentSkill = skill,
+            pacingSeed = game.pacingSeed,
         )
         val startedAt = SystemClock.uptimeMillis()
         worker.execute {

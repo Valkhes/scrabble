@@ -5,7 +5,9 @@ import fr.valkhes.motamot.core.model.Board
 import fr.valkhes.motamot.core.model.TileSet
 import fr.valkhes.motamot.core.rules.Evaluation
 import fr.valkhes.motamot.core.rules.Rules
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.sin
 import kotlin.random.Random
 
 /** What the computer decides to do on its turn. */
@@ -24,6 +26,8 @@ class AiContext(
     val opponentScore: Int,
     val difficulty: Difficulty,
     val opponentSkill: SkillProfile,
+    /** [fr.valkhes.motamot.core.game.Game.pacingSeed] of the current game. */
+    val pacingSeed: Int = 0,
 )
 
 /**
@@ -59,13 +63,26 @@ class AiPlayer(private val generator: MoveGenerator, private val random: Random 
 
     /**
      * Rubber band on the current score: start from what the human scores per turn, then add or
-     * remove points to steer the gap towards [ADAPTIVE_TARGET_LEAD] (slightly behind the human).
-     * Ahead, the computer plays small words; behind, it looks for big ones.
+     * remove points to steer the gap towards [desiredLead].
+     * Ahead of that, the computer plays small words; behind it, it looks for big ones.
      */
     private fun adaptiveTarget(context: AiContext): Double {
         val lead = context.ownScore - context.opponentScore
-        val correction = CATCH_UP_RATE * (ADAPTIVE_TARGET_LEAD - lead)
+        val correction = CATCH_UP_RATE * (desiredLead(context) - lead)
         return (context.opponentSkill.averageTurnScore + correction).coerceIn(MIN_TARGET, MAX_TARGET)
+    }
+
+    /**
+     * The gap the adaptive computer aims for, which changes during the game so it is not always
+     * behind: a slow wave between +[SWING] and -[SWING] points (its timing differs from game to
+     * game), then a steady return to [FINAL_LEAD] as the bag empties, so the human usually wins.
+     */
+    fun desiredLead(context: AiContext): Double {
+        val progress = (1.0 - context.bagSize / BAG_AFTER_DEAL).coerceIn(0.0, 1.0)
+        val phase = (context.pacingSeed % 1000) / 1000.0
+        val wave = SWING * sin(2 * PI * (progress * WAVES_PER_GAME + phase))
+        val ending = ((progress - ENDING_START) / (1.0 - ENDING_START)).coerceIn(0.0, 1.0)
+        return wave * (1.0 - ending) + FINAL_LEAD * ending
     }
 
     private fun fallback(context: AiContext): AiDecision {
@@ -80,8 +97,14 @@ class AiPlayer(private val generator: MoveGenerator, private val random: Random 
     private companion object {
         const val CANDIDATES = 3
 
-        /** Gap the adaptive computer steers towards: negative means it trails the human. */
-        const val ADAPTIVE_TARGET_LEAD = -20
+        // Adaptive pacing (see desiredLead). Leads are computer minus human: negative means it trails.
+        const val SWING = 25.0
+        const val WAVES_PER_GAME = 1.2
+        /** Share of the game (by tiles drawn) after which the computer drifts back to [FINAL_LEAD]. */
+        const val ENDING_START = 0.7
+        const val FINAL_LEAD = -20.0
+        /** Tiles left in the bag once both racks are filled. */
+        const val BAG_AFTER_DEAL = 88.0
         /** Share of the gap the adaptive computer tries to close in one turn. */
         const val CATCH_UP_RATE = 0.5
         const val MIN_TARGET = 2.0

@@ -41,10 +41,11 @@ tools/
 The computer generates every legal move, then picks one whose score is close to a target. In the
 default "adaptive" mode the target is recomputed every turn from the current score, like a rubber
 band: it starts from the player's recent points per turn, then adds or removes half of the gap
-between the actual lead and the desired one (the computer aims to trail by 20 points). Ahead, it
-plays small words; behind, it goes for big ones. In simulations a weak player wins about three
-games out of four, with close final scores. Tune `ADAPTIVE_TARGET_LEAD` and `CATCH_UP_RATE` in
-`core/.../ai/AiPlayer.kt`. Easy, medium and hard (always the best move) levels are also available
+between the actual lead and the desired one. The desired lead follows a slow wave between +25 and
+-25 points (its timing changes from game to game), so the computer takes the lead at times, then
+drifts back to trailing by 20 as the bag empties. In simulations a weak player wins about two
+games out of three, with close final scores, and the computer leads by 15+ at some point in nearly
+every game. Tune `SWING`, `FINAL_LEAD` and `CATCH_UP_RATE` in `core/.../ai/AiPlayer.kt`. Easy, medium and hard (always the best move) levels are also available
 from the menu.
 
 ## Build

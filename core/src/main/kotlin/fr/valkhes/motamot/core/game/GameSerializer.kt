@@ -20,6 +20,7 @@ object GameSerializer {
         Player.values().forEach { line("score.${it.name}", game.score(it).toString()) }
         line("current", game.currentPlayer.name)
         line("scoreless", game.scorelessTurns.toString())
+        line("seed", game.pacingSeed.toString())
         game.result?.let {
             line(
                 "result",
@@ -69,6 +70,8 @@ object GameSerializer {
             scorelessTurns = values.getValue("scoreless").toInt(),
             turns = turns,
             result = result,
+            // Saves made before the seed existed simply use 0.
+            pacingSeed = values["seed"]?.toIntOrNull() ?: 0,
         )
     }
 
