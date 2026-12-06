@@ -56,6 +56,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A release published by hand for this tag is kept as is.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then exit 0; fi
           gh release create "$GITHUB_REF_NAME" "${{ steps.apk.outputs.path }}" \
             --title "Mot à Mot ${GITHUB_REF_NAME#v}" \
             --notes "Téléchargez le fichier APK ci-dessous depuis votre téléphone, ouvrez-le, autorisez l'installation d'applications inconnues si demandé, puis appuyez sur Installer (ou Mettre à jour)."

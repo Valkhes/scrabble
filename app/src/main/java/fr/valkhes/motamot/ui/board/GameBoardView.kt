@@ -216,7 +216,8 @@ class GameBoardView(context: Context) : View(context) {
         drawBoard(canvas)
         drawRack(canvas)
         if (dragging) {
-            // The tile lands where it is seen: show a preview of it in the target square.
+            // Over the board the tile is shown already laid, faded, in the square it will land on,
+            // and follows the finger square by square. Elsewhere it floats freely.
             val target = dropSquare()
             if (target >= 0) {
                 val x = boardLeft + (target % Board.SIZE) * cell
@@ -227,6 +228,7 @@ class GameBoardView(context: Context) : View(context) {
                     BoardTheme.PENDING_TILE, BoardTheme.SELECTED_EDGE, 3 * density,
                 )
                 canvas.restoreToCount(layer)
+                return
             }
             val size = dragTileSize()
             drawTile(
@@ -673,7 +675,7 @@ class GameBoardView(context: Context) : View(context) {
         private const val GAP_DP = 8f
 
         /** Opacity (0-255) of the preview drawn in the square a dragged tile will land on. */
-        private const val GHOST_ALPHA = 150
+        private const val GHOST_ALPHA = 170
         /** How far (in squares) from the dragged tile's centre a free square still catches it. */
         private const val DROP_REACH = 0.9f
 
