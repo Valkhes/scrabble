@@ -12,8 +12,8 @@ android {
         // Android 4.4: keeps the game playable on old tablets.
         minSdk = 19
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     buildTypes {

@@ -216,21 +216,21 @@ class GameBoardView(context: Context) : View(context) {
         drawBoard(canvas)
         drawRack(canvas)
         if (dragging) {
-            // The tile lands on the square under the pointer: frame that square so the target is obvious.
-            val target = squareAt(dragX, dragY)
-            if (isSquareFree(target)) {
-                strokePaint.color = BoardTheme.SELECTED_EDGE
-                strokePaint.strokeWidth = 4 * density
+            // The tile lands where it is seen: show a preview of it in the target square.
+            val target = dropSquare()
+            if (target >= 0) {
                 val x = boardLeft + (target % Board.SIZE) * cell
                 val y = boardTop + (target / Board.SIZE) * cell
-                rect.set(x, y, x + cell, y + cell)
-                canvas.drawRect(rect, strokePaint)
+                val layer = canvas.saveLayerAlpha(x - cell, y - cell, x + 2 * cell, y + 2 * cell, GHOST_ALPHA)
+                drawTile(
+                    canvas, x, y, cell, dragLetterForDisplay(), dragTile == TileSet.BLANK,
+                    BoardTheme.PENDING_TILE, BoardTheme.SELECTED_EDGE, 3 * density,
+                )
+                canvas.restoreToCount(layer)
             }
-            val size = max(tileSize, cell * 1.4f)
-            // With a finger the tile is drawn above it so the letter stays visible; a mouse hides nothing.
-            val lift = if (dragWithFinger) size * 0.7f else 0f
+            val size = dragTileSize()
             drawTile(
-                canvas, dragX - size / 2, dragY - size / 2 - lift, size, dragLetterForDisplay(),
+                canvas, dragTileCenterX() - size / 2, dragTileCenterY() - size / 2, size, dragLetterForDisplay(),
                 dragTile == TileSet.BLANK, BoardTheme.PENDING_TILE, BoardTheme.PENDING_EDGE, 3 * density,
             )
         }
@@ -457,6 +457,46 @@ class GameBoardView(context: Context) : View(context) {
     private fun isSquareFree(square: Int): Boolean =
         square >= 0 && !board.isOccupied(square / Board.SIZE, square % Board.SIZE) && pendingAt(square) == null
 
+    // ---------------------------------------------------------------- Dragged tile
+
+    private fun dragTileSize(): Float = max(tileSize, cell * 1.4f)
+
+    private fun dragTileCenterX(): Float = dragX
+
+    /** With a finger the tile floats above it so the letter stays visible; a mouse hides nothing. */
+    private fun dragTileCenterY(): Float = if (dragWithFinger) dragY - dragTileSize() * 0.7f else dragY
+
+    /**
+     * The square the dragged tile would land on: the free square closest to the tile's centre
+     * (not the finger), within reach, so a slightly imprecise gesture still lands where expected.
+     * -1 when the tile is not over the board.
+     */
+    private fun dropSquare(): Int {
+        val cx = dragTileCenterX()
+        val cy = dragTileCenterY()
+        val under = squareAt(cx, cy)
+        if (under < 0) return -1
+        if (isSquareFree(under)) return under
+        var best = -1
+        var bestDistance = Float.MAX_VALUE
+        val row = under / Board.SIZE
+        val col = under % Board.SIZE
+        for (r in row - 1..row + 1) for (c in col - 1..col + 1) {
+            if (r !in 0 until Board.SIZE || c !in 0 until Board.SIZE) continue
+            val square = r * Board.SIZE + c
+            if (!isSquareFree(square)) continue
+            val dx = boardLeft + (c + 0.5f) * cell - cx
+            val dy = boardTop + (r + 0.5f) * cell - cy
+            val distance = dx * dx + dy * dy
+            if (distance < bestDistance) {
+                bestDistance = distance
+                best = square
+            }
+        }
+        val reach = cell * DROP_REACH
+        return if (bestDistance <= reach * reach) best else -1
+    }
+
     // ---------------------------------------------------------------- Touch
 
     @SuppressLint("ClickableViewAccessibility")
@@ -541,12 +581,17 @@ class GameBoardView(context: Context) : View(context) {
     }
 
     private fun drop(x: Float, y: Float) {
+        dragX = x
+        dragY = y
         dragging = false
-        // Always the square under the pointer (the one framed while dragging).
-        val square = squareAt(x, y)
+        // Always the square previewed while dragging.
+        val square = dropSquare()
+        val overBoard = squareAt(dragTileCenterX(), dragTileCenterY()) >= 0
         when {
-            isInRackArea(x, y) -> rack.add(rackInsertIndexAt(x, y), dragTile)
-            isSquareFree(square) -> addPending(square, dragTile, dragLetter)
+            square >= 0 -> addPending(square, dragTile, dragLetter)
+            !overBoard && isInRackArea(x, y) -> rack.add(rackInsertIndexAt(x, y), dragTile)
+            !overBoard && isInRackArea(dragTileCenterX(), dragTileCenterY()) ->
+                rack.add(rackInsertIndexAt(dragTileCenterX(), dragTileCenterY()), dragTile)
             dragOriginRackIndex >= 0 -> rack.add(dragOriginRackIndex.coerceAtMost(rack.size), dragTile)
             else -> rack.add(dragTile)
         }
@@ -626,6 +671,11 @@ class GameBoardView(context: Context) : View(context) {
         private const val RACK_FRAME = 0.12f
         private const val PADDING_DP = 8f
         private const val GAP_DP = 8f
+
+        /** Opacity (0-255) of the preview drawn in the square a dragged tile will land on. */
+        private const val GHOST_ALPHA = 150
+        /** How far (in squares) from the dragged tile's centre a free square still catches it. */
+        private const val DROP_REACH = 0.9f
 
         // Opponent move animation: one tile every REVEAL_INTERVAL_MS, each growing by POP_GROWTH for POP_MS.
         private const val REVEAL_START_MS = 150L
